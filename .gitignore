@@ -52,4 +52,18 @@ app.*.map.json
 memory/
 .obsidian/
 รายงาน_CS303_FormAI.*
+graphify-out/
 report_findings/
+
+# Secrets & signing (never commit)
+.env
+.env.*
+*.pem
+*.p12
+*.jks
+*.keystore
+*.mobileprovision
+key.properties
+android/local.properties
+google-services.json
+GoogleService-Info.plist

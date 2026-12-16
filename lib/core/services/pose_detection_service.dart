@@ -1,13 +1,30 @@
+import 'dart:io';
 import 'dart:ui';
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
+import 'package:path_provider/path_provider.dart';
 
 class PoseDetectionService {
   final _detector = PoseDetector(
     options: PoseDetectorOptions(mode: PoseDetectionMode.stream),
   );
   bool _isBusy = false;
+
+  /// Logs detection throughput every few seconds when the app is built with
+  /// `--dart-define=POSE_STATS=true`; compiled out otherwise. Run it in
+  /// release mode on the phone — debug-mode JIT is several times slower and
+  /// says nothing about what users get.
+  ///
+  /// Release builds on iOS send nothing back to `flutter run`, so each line is
+  /// also appended to `Documents/pose_stats.log` in the app's container, which
+  /// `xcrun devicectl device copy from` can pull off the phone.
+  static const _logStats = bool.fromEnvironment('POSE_STATS');
+  static const _statsEvery = Duration(seconds: 5);
+  final _window = Stopwatch();
+  int _detected = 0;
+  int _dropped = 0;
+  int _detectMicros = 0;
 
   /// Converts [image] to InputImage and runs pose detection.
   /// Returns null if busy or conversion fails.
@@ -18,17 +35,53 @@ class PoseDetectionService {
     // google_mlkit_pose_detection wraps the native Android/iOS SDKs only —
     // there is no web plugin implementation to call into.
     if (kIsWeb) return null;
-    if (_isBusy) return null;
+    if (_isBusy) {
+      if (_logStats) _dropped++;
+      return null;
+    }
     _isBusy = true;
+    final started = _logStats ? DateTime.now() : null;
     try {
       final inputImage = _toInputImage(image, camera);
       if (inputImage == null) return null;
-      return await _detector.processImage(inputImage);
+      final poses = await _detector.processImage(inputImage);
+      if (started != null) _recordFrame(DateTime.now().difference(started));
+      return poses;
     } catch (e) {
       debugPrint('PoseDetectionService error: $e');
       return null;
     } finally {
       _isBusy = false;
+    }
+  }
+
+  void _recordFrame(Duration took) {
+    if (!_window.isRunning) _window.start();
+    _detected++;
+    _detectMicros += took.inMicroseconds;
+    if (_window.elapsed < _statsEvery) return;
+
+    final seconds = _window.elapsedMicroseconds / 1e6;
+    final line =
+        'PoseStats: ${(_detected / seconds).toStringAsFixed(1)} fps detected, '
+        '${((_detected + _dropped) / seconds).toStringAsFixed(1)} fps from camera, '
+        '${(_detectMicros / _detected / 1000).toStringAsFixed(1)} ms per frame, '
+        '$_dropped dropped while busy';
+    debugPrint(line);
+    _appendStats('${DateTime.now().toIso8601String()} $line\n');
+    _window.reset();
+    _detected = 0;
+    _dropped = 0;
+    _detectMicros = 0;
+  }
+
+  Future<void> _appendStats(String line) async {
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      await File('${dir.path}/pose_stats.log')
+          .writeAsString(line, mode: FileMode.append);
+    } catch (e) {
+      debugPrint('PoseStats: log not written — $e');
     }
   }
 
