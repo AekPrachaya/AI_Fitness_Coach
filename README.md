@@ -1,6 +1,6 @@
 # FormAI — AI Fitness Coach
 
-แอปพลิเคชันมือถือ (Flutter) ที่ใช้กล้องของโทรศัพท์ตรวจจับท่าทางร่างกายแบบเรียลไทม์ด้วย Google ML Kit Pose Detection
+แอปพลิเคชันบน iPhone (พัฒนาด้วย Flutter) ที่ใช้กล้องของโทรศัพท์ตรวจจับท่าทางร่างกายแบบเรียลไทม์ด้วย Google ML Kit Pose Detection
 เพื่อ **นับจำนวนครั้ง (rep)** และ **ตรวจท่าออกกำลังกาย** พร้อมแจ้งเตือนด้วยเสียงและข้อความระหว่างเล่น
 แล้วบันทึกผลแต่ละเซสชันไว้ดูย้อนหลัง
 
@@ -51,8 +51,8 @@
 ├── assets/                        # ฟอนต์ รูป เสียง และข้อมูลท่า (exercises.json, workouts.json)
 ├── test/                          # Unit/Widget tests
 ├── tool/pose_eval/                # สคริปต์ Python สำหรับประเมิน threshold และเทรนโมเดลจากวิดีโอ (ไม่จำเป็นต่อการรันแอป)
-├── android/  ios/                 # โปรเจกต์เนทีฟสำหรับ Android และ iOS
-└── macos/ linux/ windows/ web/    # โปรเจกต์แพลตฟอร์มอื่นที่ Flutter สร้างให้ (ตรวจจับท่าไม่ทำงานบนแพลตฟอร์มเหล่านี้)
+├── ios/                           # โปรเจกต์เนทีฟ iOS (แพลตฟอร์มที่รองรับและทดสอบแล้ว)
+└── android/ macos/ linux/ windows/ web/   # โปรเจกต์แพลตฟอร์มอื่นที่ Flutter สร้างให้ ยังไม่ได้พัฒนาและทดสอบ
 ```
 
 ## ซอฟต์แวร์ที่ต้องติดตั้ง
@@ -61,9 +61,9 @@
 |---|---|---|
 | Git | ล่าสุด | สำหรับ clone repository |
 | Flutter SDK | 3.41.5 (stable) มาพร้อม Dart 3.11.3 | https://docs.flutter.dev/get-started/install |
-| Android Studio + Android SDK | ล่าสุด | สำหรับ build ลงโทรศัพท์ Android |
-| Xcode + CocoaPods | Xcode 16 ขึ้นไป | สำหรับ build ลง iPhone (ต้องใช้ macOS) |
-| โทรศัพท์จริง Android หรือ iPhone | — | **ต้องใช้เครื่องจริง** ML Kit ไม่รองรับ iOS Simulator บน Apple Silicon และ emulator ไม่มีกล้องที่ใช้งานได้จริง |
+| เครื่อง Mac + Xcode + CocoaPods | Xcode 16 ขึ้นไป | สำหรับ build ลง iPhone |
+| iPhone (เครื่องจริง) และสาย USB | — | **ต้องใช้เครื่องจริง** ML Kit ไม่รองรับ iOS Simulator บน Apple Silicon และ Simulator ไม่มีกล้อง |
+| Apple ID | — | ใช้ลงชื่อ (sign) แอปใน Xcode บัญชีฟรีก็ใช้ได้ |
 
 ตรวจสอบว่าติดตั้งครบด้วยคำสั่ง
 
@@ -81,24 +81,7 @@ cd <ชื่อโฟลเดอร์ที่ clone มา>
 flutter pub get
 ```
 
-### 2. รันบนโทรศัพท์ Android
-
-1. เปิด **Developer options** และ **USB debugging** บนโทรศัพท์ แล้วต่อสาย USB
-2. ตรวจว่าเครื่องเชื่อมต่อแล้วด้วย `flutter devices`
-3. รันแอป (โหมด release จะเร็วกว่าโหมด debug มาก ซึ่งมีผลต่อความลื่นของการตรวจจับท่า)
-
-```bash
-flutter run --release
-```
-
-หรือสร้างไฟล์ติดตั้ง APK แล้วนำไปติดตั้งบนเครื่อง
-
-```bash
-flutter build apk --release
-# ไฟล์อยู่ที่ build/app/outputs/flutter-apk/app-release.apk
-```
-
-### 3. รันบน iPhone (ต้องใช้ Mac)
+### 2. รันบน iPhone
 
 1. ติดตั้ง pod ของ iOS
 
@@ -116,10 +99,12 @@ flutter build apk --release
    flutter run --release
    ```
 
+   (ควรใช้โหมด release เพราะเร็วกว่าโหมด debug มาก ซึ่งมีผลต่อความลื่นของการตรวจจับท่า)
+
 5. ครั้งแรกให้ไปที่ Settings → General → VPN & Device Management แล้วกด **Trust** ใบรับรองนักพัฒนาของตนเอง
    (ถ้าใช้ Apple ID แบบฟรี แอปจะใช้ได้ 7 วัน หลังจากนั้นต้องรันติดตั้งใหม่)
 
-### 4. รันชุดทดสอบ (ไม่บังคับ)
+### 3. รันชุดทดสอบ (ไม่บังคับ)
 
 ```bash
 flutter test
@@ -146,6 +131,6 @@ flutter test
 
 ## ข้อจำกัด
 
-- การตรวจจับท่าทำงานเฉพาะบน Android และ iOS (เครื่องจริง) เท่านั้น
+- รองรับและทดสอบเฉพาะบน iPhone (เครื่องจริง) เท่านั้น ยังไม่ได้พัฒนาและทดสอบบน Android
 - ผลการตรวจขึ้นกับมุมกล้อง แสง และเสื้อผ้า เพราะใช้ภาพ 2 มิติจากกล้องตัวเดียว
 - ไม่มีระบบเซิร์ฟเวอร์ ข้อมูลผู้ใช้และประวัติอยู่ในเครื่องเท่านั้น ลบแอปแล้วข้อมูลหายทั้งหมด
